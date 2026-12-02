@@ -1,25 +1,25 @@
 # Movie Ticketing System
 
-## Cinema Studio — app web
+## Cinema Studio web app
 
-Con Python 3 e MySQL Server 8 installati, esegui dalla cartella del progetto.
+With Python 3 and MySQL Server 8 installed, run these commands from the project folder.
 
 ```powershell
 python -m pip install "mysql-connector-python>=9.2"
 python src/web_server.py --demo
 ```
 
-Apri [Cinema Studio](http://127.0.0.1:8765). Scegli **Cliente** e usa Carla o Yara, oppure scegli **Amministratore** e usa Admin. I pulsanti demo compilano le credenziali originali.
+Open [Cinema Studio](http://127.0.0.1:8765). Select the client role on the left to sign in as Carla or Yara, or select the administrator role on the right to sign in as Admin. The demo buttons fill in the credentials for each account.
 
-La modalità demo avvia un’istanza locale di MySQL sulla porta 3307, isolata dal servizio MySQL esistente. Al primo avvio importa `schema.sql` e `data.sql` in `instance/web-mysql/`. Le date del programma e gli acquisti preesistenti sono quelli del dataset originale. I cambiamenti persistono tra i riavvii. Se `mysqld` non viene trovato automaticamente, imposta `CINEMA_MYSQLD` al percorso del suo eseguibile.
+Demo mode starts a local MySQL instance on port 3307, separate from your existing MySQL service. On the first run, it imports `schema.sql` and `data.sql` into that instance, which stores its files in `instance/web-mysql/`. Screening dates and existing purchases come from the original dataset. Changes persist across restarts. If the demo cannot find `mysqld` automatically, set `CINEMA_MYSQLD` to the path of its executable.
 
-Il cliente può consultare gli spettacoli, prenotare, rivedere i propri acquisti e gestire riferimenti di pagamento dimostrativi. L’amministratore può aggiungere spettacoli, controllare la disponibilità e consultare gli incassi per film. Le prenotazioni usano la stessa transazione MySQL della CLI. L’app non elabora addebiti.
+Clients can browse screenings, book tickets, review their purchases and manage demo payment references. Administrators can add screenings, check seat availability and view revenue by movie. Bookings use the same MySQL transaction as the CLI. The app does not charge customers.
 
-Per collegare un database `cinema_db` già inizializzato, imposta `MYSQL_USER` e `MYSQL_PASSWORD` come indicato sotto e avvia `python src/web_server.py` senza `--demo`. Puoi configurare `MYSQL_HOST`, `MYSQL_PORT` e `MYSQL_DATABASE`. Il server web ascolta su loopback. `--port` cambia la porta web, mentre `--demo-mysql-port` cambia la porta dell’istanza demo.
+To connect to an existing `cinema_db` database, set `MYSQL_USER` and `MYSQL_PASSWORD` as shown below, then run `python src/web_server.py` without `--demo`. You can also configure `MYSQL_HOST`, `MYSQL_PORT` and `MYSQL_DATABASE`. The web server listens on the loopback interface. Use `--port` to change the web server port and `--demo-mysql-port` to change the demo MySQL port.
 
-Locandine da [The Movie Database](https://www.themoviedb.org/) e [Posteritati](https://posteritati.com/film/330/amelie). Il fotogramma di *Dune: Part Two* è ripreso da [Kotaku](https://kotaku.com/dune-part-2-review-1851275251). I font Inter e Barlow Condensed sono distribuiti con licenza SIL Open Font License.
+Movie posters come from [The Movie Database](https://www.themoviedb.org/) and [Posteritati](https://posteritati.com/film/330/amelie). The still from *Dune: Part Two* comes from [Kotaku](https://kotaku.com/dune-part-2-review-1851275251). The Inter and Barlow Condensed fonts are distributed under the SIL Open Font License.
 
-## CLI originale
+## Original CLI
 
 A MySQL database and Python command-line application for a cinema. Clients can search screenings, buy tickets, view their purchases and manage payment methods. Administrators can schedule screenings, check available seats and view revenue by movie.
 
