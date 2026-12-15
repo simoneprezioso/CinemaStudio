@@ -175,7 +175,7 @@ def navigation(account, page):
         with brand:
             st.html("""
                 <div class="brand"><span class="brand-mark" aria-hidden="true"></span>
-                MOVIE<span>&nbsp;THEATER</span></div>
+                SQL<span>&nbsp;CINEMA</span></div>
             """)
         with links:
             with st.container(horizontal=True, horizontal_alignment="center", key="main-nav"):
@@ -532,7 +532,7 @@ def admin_page(db):
 
 
 def main():
-    st.set_page_config(page_title="Movie Theater", page_icon="🎟️", layout="wide",
+    st.set_page_config(page_title="SQL CINEMA", page_icon="🎟️", layout="wide",
                        initial_sidebar_state="collapsed")
     st.html(Path(__file__).with_name("cinema.css"))
     if "trial" in st.query_params and "trial" not in st.session_state:

@@ -24,7 +24,7 @@ PAGES = (
     "Booking Transaction",
     "Concurrency Test",
     "Administrator Analytics",
-    "Live Web App",
+    "Demo",
 )
 LIVE_APP = len(PAGES) - 1
 PAGE_KEY = "presentation_section"
