@@ -1,9 +1,17 @@
+import inspect
 import json
 from pathlib import Path
 import re
+from textwrap import dedent
 
+import altair as alt
 import pandas as pd
 import streamlit as st
+
+from admin import Admin, admin_menu
+from client import Client, client_menu
+from concurrency_demo import sequence_diagram
+from entity_diagram import entity_diagram
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,18 +28,37 @@ PAGES = (
 )
 LIVE_APP = len(PAGES) - 1
 PAGE_KEY = "presentation_section"
-QUERY_TITLES = (
-    "Search screenings",
-    "Client purchase history",
-    "Revenue by movie",
-    "Remaining capacity",
-    "Clients who bought more than one ticket",
-)
+QUERY_NOTES = {
+    "Search screenings": (
+        "**LIKE** matches any title containing “Inception”.",
+        "**JOIN** connects each film to its showtimes, languages and rooms.",
+        "**ORDER BY** lists the earliest screening first.",
+    ),
+    "Client purchase history": (
+        "**The `?` parameter** selects one client’s purchases. This example uses client 1.",
+        "**LEFT JOIN** keeps purchases without a saved payment method. **CASE** labels them as cash.",
+    ),
+    "Revenue by movie": (
+        "**GROUP BY** combines all screenings of the same film.",
+        "**COUNT** counts purchases, while **SUM** adds up their value.",
+        "**LEFT JOIN** keeps films with zero sales in the report.",
+    ),
+    "Remaining capacity": (
+        "**Available seats** equal room capacity minus tickets sold for that screening.",
+        "**CASE** returns full capacity when the screening has no sales.",
+        "**Fewest seats first** puts Room 99 at the top with just one seat left.",
+    ),
+    "Clients who bought more than one ticket": (
+        "**SUM** totals tickets and spending across each client’s purchases.",
+        "**HAVING** keeps clients with at least two tickets, even from a single purchase.",
+        "**ORDER BY** ranks clients by total spending, highest first.",
+    ),
+}
 
 
 def current_section():
     if PAGE_KEY not in st.session_state:
-        go_to(LIVE_APP)
+        go_to(LIVE_APP if "trial" in st.session_state else 0)
     with st.sidebar:
         st.markdown("### Presentation")
         return st.radio(
@@ -58,25 +85,89 @@ def query_source():
     return re.split(r"(?m)^-- QUERY \d+: ", source)[1:]
 
 
+ENTITIES = {
+    "Users": {
+        "Primary key": "`user_id`",
+        "Attributes": "`name`, `email`, `password`, `address`, `account_role`",
+        "Constraints": "Each email is unique. Clients must provide an address.",
+        "Relationships": "**ISA** — Each user has one role, either Client or Administrator. "
+                         "Both subtypes inherit the same user ID and account details.",
+    },
+    "Client": {
+        "Primary key": "`user_id` inherited from Users",
+        "Attributes": "Inherits name, email, password and address. The role is `client`.",
+        "Foreign key": "`(user_id, account_role)` → Users",
+        "Relationships": "**ISA** — Each client is one user.\n\n"
+                         "**Registers** — A client can save 0 or more payment methods.\n\n"
+                         "**Does** — A client can make 0 or more ticket purchases.",
+    },
+    "Administrator": {
+        "Primary key": "`user_id` inherited from Users",
+        "Attributes": "Inherits name, email, password and optional address. The role is `admin`.",
+        "Foreign key": "`(user_id, account_role)` → Users",
+        "Relationships": "**ISA** — Each administrator is one user. The shared ID and role "
+                         "ensure that only an account with the admin role can belong to this subtype.",
+    },
+    "Payment Method": {
+        "Primary key": "`p_method_id`",
+        "Attributes": "`payment_type`, `card_number`, `billing_address` (optional), `expiring_date`",
+        "Foreign key": "`client_id` → Client.`user_id`",
+        "Relationships": "**Registers** — Each saved method belongs to exactly one client.\n\n"
+                         "**Used for** — A method can pay for 0 or more purchases by its owner. "
+                         "Each purchase can use at most one saved method.",
+    },
+    "Ticket Purchase": {
+        "Primary key": "`purchase_id`",
+        "Attributes": "`ticket_sold` counts tickets in this purchase. `tot_amount` records the total in euros.",
+        "Foreign keys": "`client_id` → Client\n\n"
+                        "`(room_id, screening_date, screening_time)` → Schedule\n\n"
+                        "`(p_method_id, client_id)` → Payment_Method",
+        "Relationships": "**Does** — Exactly one client makes each purchase.\n\n"
+                         "**Based on** — All tickets in the purchase are for one screening.\n\n"
+                         "**Used for** — The buyer can use one saved method or pay cash "
+                         "(`p_method_id` is `NULL`).",
+    },
+    "Movies": {
+        "Primary key": "`movie_id`",
+        "Attributes": "`title`, `release_date`, `running_time`, `description`, `original_language`",
+        "Multivalued attributes": "Each film can have several genres and available languages. "
+                                  "MySQL stores them in `Movie_Genres` and `Movie_Languages`.",
+        "Relationships": "**Shown** — A movie can have 0 or more screenings. Each screening shows "
+                         "one movie in one of its available languages.",
+    },
+    "Theaters": {
+        "Primary key": "`room_id`",
+        "Attributes": "`max_capacity`, `is_3D`, `premium_sound`",
+        "Constraints": "Capacity must be positive. The room’s capacity limits ticket sales for each screening.",
+        "Relationships": "**Manage** — A theater can host 0 or more screenings. Each screening "
+                         "belongs to exactly one theater, whose ID forms part of the screening key.",
+    },
+    "Schedule": {
+        "Primary key": "`(room_id, screening_date, screening_time)`",
+        "Attributes": "`screening_date` and `screening_time` identify a screening within its room.",
+        "Foreign keys": "`room_id` → Theaters\n\n`(movie_id, movie_language)` → Movie_Languages",
+        "Relationships": "**Manage** — Schedule is a weak entity. It depends on one theater for its identity.\n\n"
+                         "**Shown** — Each screening shows one movie. The relationship records "
+                         "the selected language in `movie_language`.\n\n"
+                         "**Based on** — A screening can have 0 or more ticket purchases.",
+    },
+}
+
+
 def er_model():
-    st.image(str(ASSETS / "er-model.webp"), width="stretch")
-    st.download_button(
-        "Download ER diagram", (ROOT / "ER_diagram.pdf").read_bytes(),
-        file_name="ER_diagram.pdf", mime="application/pdf", icon=":material/download:",
-    )
-    st.markdown("""
-    - **Users** are clients or administrators. Clients can register payment methods and make purchases.
-    - A **screening** connects one film to one room, date and start time. Its language must be available for that film.
-    - Each **purchase** belongs to one client and one screening. It records the quantity, total and optional saved payment method.
-    """)
+    st.image((ASSETS / "er-model.svg").read_text(encoding="utf-8"), width="stretch")
+    st.divider()
+    st.title("Main Entities")
+    selected = st.selectbox("Entity", list(ENTITIES))
+    st.image(entity_diagram(selected), width="stretch")
+    details, relationships = st.columns(2, gap="large")
+    for label, description in ENTITIES[selected].items():
+        column = relationships if label == "Relationships" else details
+        column.markdown(f"**{label}**")
+        column.markdown(description)
 
 
 def data_setup():
-    st.code(
-        "CREATE DATABASE cinema_db CHARACTER SET utf8mb4;\n"
-        "USE cinema_db;\nSOURCE schema.sql;\nSOURCE data.sql;",
-        language="sql",
-    )
     sample = sample_data()
     counts = sample["counts"]
     for items in (("Movies", "Theaters", "Screenings"), ("Clients", "Payment methods", "Purchases")):
@@ -90,26 +181,46 @@ def data_setup():
 
 
 def sql_queries():
-    selected = st.selectbox("Query", QUERY_TITLES)
-    index = QUERY_TITLES.index(selected)
-    source = query_source()[index]
-    description, _, sql = source.partition("\n")
-    st.write(description)
+    titles = list(QUERY_NOTES)
+    selected = st.selectbox("Query", titles)
+    index = titles.index(selected)
+    summary, _, sql = query_source()[index].partition("\n")
+    sql = re.sub(r"^(?:--[^\n]*\n)+", "", sql)
     st.code(sql.strip(), language="sql")
+    st.write(summary)
     st.subheader("Result")
     st.caption("Recorded from the original sample database.")
     sample_table(sample_data()["queries"][index])
+    st.markdown("\n".join(f"- {note}" for note in QUERY_NOTES[selected]))
+
+
+def role_code(role, menu):
+    source = inspect.getsource(role).rstrip() + "\n\n\n" + inspect.getsource(menu)
+    st.code(source, language="python", height=440)
+    st.divider()
+    functions = {name: method for name, method in vars(role).items() if inspect.isfunction(method)}
+    functions[menu.__name__] = menu
+    selected = st.selectbox("Function", list(functions), key=f"function-{role.__name__}")
+    st.code(dedent(inspect.getsource(functions[selected])), language="python")
 
 
 def client_and_admin():
-    client, admin = st.tabs(["Client", "Administrator"])
+    main, database, client, admin = st.tabs(["Main", "Database", "Client", "Admin"])
+    with main:
+        st.markdown("**main.py** signs the user in, opens the menu for their role and closes the connection on exit.")
+        st.code((ROOT / "src" / "main.py").read_text(encoding="utf-8"), language="python")
+    with database:
+        st.markdown("**database.py** connects to MySQL, checks the login credentials and retrieves the user’s role.")
+        source = (ROOT / "src" / "database.py").read_text(encoding="utf-8")
+        # Keep the local password fallback out of the presentation.
+        source = re.sub(r'(?m)^([ \t]*)password=.*$', r'\1password=os.getenv("MYSQL_PASSWORD"),', source)
+        st.code(source, language="python", height=520)
     with client:
-        st.markdown("Browse films, filter screenings, book tickets, view purchases and manage saved payment methods.")
-        st.image(str(ASSETS / "presentation-client.webp"), caption="Example checkout", width="content")
+        st.markdown("**Client** lets users search screenings, buy tickets, review purchases and manage payment methods.")
+        role_code(Client, client_menu)
     with admin:
-        st.markdown("Schedule screenings, check remaining seats and review sales by movie.")
-        st.image(str(ASSETS / "presentation-admin.webp"), caption="Example admin dashboard", width="stretch")
-    st.caption("MySQL determines the account role at sign-in.")
+        st.markdown("**Admin** lets administrators schedule screenings, check capacity and review revenue by movie.")
+        role_code(Admin, admin_menu)
 
 
 def booking_transaction():
@@ -131,24 +242,28 @@ def booking_transaction():
 
 
 def concurrency_test():
-    capacity, before, after = st.columns(3)
-    capacity.metric("Room capacity", 10, border=True)
-    before.metric("Sold before", 9, border=True)
-    after.metric("Sold after", 10, border=True)
-    st.markdown("""
-    **Dune: Part Two · Room 99 · 25 November 2026 at 21:00**
+    st.subheader("Dune: Part Two · Room 99 · 9 of 10 seats sold")
+    carla, yara = st.columns(2)
+    for column, name, email, password in (
+        (carla, "Carla Direnzo", "carla.direnzo@email.it", "Girasole84"),
+        (yara, "Yara Messina", "yara.messina@email.it", "Mareblu27"),
+    ):
+        with column.container(border=True):
+            st.markdown(f"**{name}**")
+            st.markdown(f"Email  `{email}`  \nPassword  `{password}`")
 
-    Two independent browser sessions requested the last ticket. One purchase succeeded and the other was rejected.
-    MySQL contained exactly two purchase rows afterwards, the original nine-ticket purchase and the new one-ticket purchase.
-    """)
-    with st.expander("Reproduce the test"):
-        st.markdown("""
-        1. Load `schema.sql` and `data.sql` into a fresh demo database.
-        2. Open Movie Theater in two independent browser sessions and sign in as Carla and Yara.
-        3. Select the same screening in both sessions and confirm one ticket in each.
-        4. Check the two outcomes and open the admin capacity report to verify that Room 99 has no seats left.
-        """)
-    st.caption("Recorded result from the isolated concurrency test.")
+    st.html(ASSETS / "open-trial.html", unsafe_allow_javascript=True)
+
+    st.divider()
+    st.subheader("Without Lock vs With Lock")
+    st.caption("Illustrated execution order. Carla goes first here. Either client can win the live test.")
+    for tab, locked in zip(st.tabs(["Without Lock", "With Lock"]), (False, True)):
+        with tab:
+            if locked:
+                st.markdown("**:green[10 / 10 sold]** · Yara waits for Carla’s commit, then reads the updated seat count.")
+            else:
+                st.markdown("**:red[11 / 10 sold]** · Both clients can see the same last seat before either purchase commits.")
+            st.image(sequence_diagram(locked), width="stretch")
 
 
 def analytics():
@@ -156,7 +271,12 @@ def analytics():
     data = pd.DataFrame(result["rows"], columns=["Movie", "Purchases", "Revenue (€)"])
     st.caption("Revenue from the original sample database. Open Sales by film in the live administrator panel for current totals.")
     st.metric("Total sample revenue", f"€{data['Revenue (€)'].sum():,.2f}", border=True)
-    st.bar_chart(data, x="Movie", y="Revenue (€)", horizontal=True, sort="-Revenue (€)")
+    chart = alt.Chart(data).mark_bar().encode(
+        x=alt.X("Revenue (€):Q", scale=alt.Scale(domainMin=0)),
+        y=alt.Y("Movie:N", sort="-x"),
+        tooltip=["Movie:N", alt.Tooltip("Revenue (€):Q", format=",.2f")],
+    )
+    st.altair_chart(chart, width="stretch")
     st.dataframe(data, hide_index=True)
     with st.expander("SQL behind the report"):
         st.code(query_source()[2].partition("\n")[2].strip(), language="sql")
@@ -169,7 +289,8 @@ def render_section(section):
         st.caption(f"FINAL PRESENTATION · {section + 1} / {len(PAGES)}")
         st.title(PAGES[section])
         content[section]()
-        st.divider()
+        if section:
+            st.divider()
         previous, following = st.columns(2)
         if section:
             previous.button("Previous", icon=":material/arrow_back:", on_click=go_to, args=(section - 1,))

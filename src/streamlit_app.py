@@ -6,6 +6,7 @@ from html import escape
 import logging
 from pathlib import Path
 from typing import NamedTuple
+from uuid import UUID
 
 import pandas as pd
 import streamlit as st
@@ -23,6 +24,7 @@ from client import (
     view_pay_met_query,
 )
 from database import authenticate, connector
+from concurrency_demo import join_trial
 from presentation import LIVE_APP, current_section, render_section
 
 
@@ -69,6 +71,8 @@ def database():
         st.error("Could not connect to MySQL. Check the database setup and connection settings.")
         st.stop()
     try:
+        if "trial" in st.session_state:
+            db.database = st.session_state["trial"]
         yield db
     except Error:
         logger.exception("MySQL operation failed")
@@ -531,6 +535,15 @@ def main():
     st.set_page_config(page_title="Movie Theater", page_icon="🎟️", layout="wide",
                        initial_sidebar_state="collapsed")
     st.html(Path(__file__).with_name("cinema.css"))
+    if "trial" in st.query_params and "trial" not in st.session_state:
+        try:
+            token = UUID(st.query_params["trial"])
+            _, schema = join_trial(token)
+        except (ValueError, Error, RuntimeError):
+            st.error("Could not start the test. Reopen the link from the Concurrency Test page.")
+            st.stop()
+        st.session_state["trial"] = schema
+        st.session_state["page"] = "signin"
     section = current_section()
     if section != LIVE_APP:
         render_section(section)
@@ -546,7 +559,11 @@ def main():
             with st.container(key="auth-page"):
                 st.markdown("# Sign in")
                 st.caption("Use your client or administrator account.")
-                sign_in(db)
+                resume = None
+                if "trial" in st.session_state:
+                    screening = (99, date(2026, 11, 25), timedelta(hours=21))
+                    resume = (7, (screening,), screening)
+                sign_in(db, resume=resume)
         elif account and account[2] == "admin" and page == "admin":
             admin_page(db)
         elif account and account[2] == "user" and page == "tickets":
