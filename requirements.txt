@@ -1,0 +1,5 @@
+streamlit==1.57.0
+# Later Starlette versions can break Streamlit's static asset responses.
+starlette==1.0.0
+pandas==3.0.2
+mysql-connector-python==26.10.0
