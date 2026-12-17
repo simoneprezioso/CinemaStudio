@@ -166,6 +166,16 @@ def er_model():
         column.markdown(f"**{label}**")
         column.markdown(description)
 
+    st.divider()
+    st.title("SQL Schema")
+    schema = (CORE / "schema.sql").read_text(encoding="utf-8")
+    tables = {
+        match[1]: match[0]
+        for match in re.finditer(r"^CREATE TABLE (\w+)\s*\(.*?^\)[^;]*;", schema, re.M | re.S)
+    }
+    table = st.selectbox("Table", [*tables, "Full schema"])
+    st.code(tables.get(table, schema), language="sql", wrap_lines=True)
+
 
 def data_setup():
     sample = sample_data()
