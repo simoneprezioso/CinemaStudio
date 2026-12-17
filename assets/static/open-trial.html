@@ -1,26 +1,20 @@
-<div id="trial-links">
-  <a href="?trial=new" target="_blank" rel="noopener" style="color:#dcf68a;font-weight:600">Open both sign-in tabs ↗</a>
-  <div hidden>
-    <a target="_blank" rel="noopener" style="color:#dcf68a">Open second tab ↗</a>
-  </div>
+﻿<div id="trial-links">
+  <button type="button" style="background:#dcf68a;color:#101110;border:0;border-radius:10px;padding:0.7rem 1rem;font:inherit;font-weight:600;cursor:pointer">
+    Open second connection ↗
+  </button>
+  <p hidden role="alert">Allow pop-ups for this site and try again.</p>
 </div>
 <script>
-  document.querySelector("#trial-links a").onclick = (event) => {
-    event.preventDefault();
-    const fallback = event.currentTarget.nextElementSibling;
+  document.querySelector("#trial-links button").onclick = (event) => {
     const url = new URL(location.pathname, location.origin);
     url.searchParams.set("trial", crypto.randomUUID());
-    fallback.hidden = true;
-    for (let i = 0; i < 2; i++) {
-      const tab = window.open(url.href, "_blank");
-      if (!tab) {
-        const link = fallback.querySelector("a");
-        link.href = url.href;
-        link.textContent = i === 0 ? "Open this link twice to sign in ↗" : "Open second tab ↗";
-        fallback.hidden = false;
-        break;
-      }
-      tab.opener = null;
+    const second = window.open(url.href, "_blank");
+    if (!second) {
+      event.currentTarget.nextElementSibling.hidden = false;
+      return;
     }
+    second.opener = null;
+    event.currentTarget.disabled = true;
+    location.assign(url.href);
   };
 </script>

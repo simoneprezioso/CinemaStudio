@@ -224,7 +224,7 @@ def client_and_admin():
 
 
 def booking_transaction():
-    st.image((ASSETS / "booking.svg").read_text(encoding="utf-8"), width="stretch")
+    st.image((ASSETS / "ticket-purchase.svg").read_text(encoding="utf-8"), width="stretch")
     st.divider()
     functions = {
         "Client.buy_tickets()": Client.buy_tickets,
@@ -235,8 +235,7 @@ def booking_transaction():
     st.code(dedent(inspect.getsource(functions[selected])), language="python", wrap_lines=True)
 
 
-def concurrency_test():
-    st.subheader("Dune: Part Two · Room 99 · 9 of 10 seats sold")
+def trial_accounts():
     carla, yara = st.columns(2)
     for column, name, email, password in (
         (carla, "Carla Direnzo", "carla.direnzo@email.it", "Girasole84"),
@@ -246,6 +245,11 @@ def concurrency_test():
             st.markdown(f"**{name}**")
             st.markdown(f"Email  `{email}`  \nPassword  `{password}`")
 
+
+def concurrency_test():
+    st.subheader("Dune: Part Two · Room 99 · 9 of 10 seats sold")
+    trial_accounts()
+    st.image((ASSETS / "booking.svg").read_text(encoding="utf-8"), width="stretch")
     st.html(ASSETS / "open-trial.html", unsafe_allow_javascript=True)
 
     st.divider()

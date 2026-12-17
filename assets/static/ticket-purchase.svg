@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="452" viewBox="0 0 1480 452">
+  <title>Ticket purchase from selection to confirmation</title>
+  <desc>The client selects a screening and payment method. The transaction checks availability and payment, computes the price, inserts the purchase and commits. Any transaction error triggers a rollback.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8Z" fill="#192219"/>
+    </marker>
+    <style>
+      text { font: 17px Arial, sans-serif; fill: #192219; text-anchor: middle; }
+      .fn { font: bold 19px Consolas, monospace; }
+      .label { font-weight: bold; }
+      .nodes { stroke: #192219; stroke-width: 1.6; fill: #fff1c9; }
+      .links { fill: none; stroke: #192219; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1480" height="452" rx="12" fill="white"/>
+  <g class="nodes">
+    <rect x="26" y="46" width="258" height="142"/>
+    <rect x="324" y="46" width="270" height="142"/>
+    <path d="M634 117 L776 20 L918 117 L776 214Z" fill="#ead4e2"/>
+    <rect x="1008" y="46" width="270" height="142" fill="#f9ded6"/>
+    <rect x="626" y="272" width="300" height="148"/>
+    <rect x="965" y="272" width="225" height="148"/>
+    <rect x="1229" y="272" width="225" height="148" fill="#d7ead5"/>
+  </g>
+  <g class="links">
+    <path d="M284 117 H321"/><path d="M594 117 H631"/>
+    <path d="M918 117 H1005"/><path d="M776 214 V269"/>
+    <path d="M926 346 H962"/><path d="M1190 346 H1226"/>
+  </g>
+  <text class="fn" x="155" y="78">Client.buy_tickets()</text>
+  <text x="155" y="110">Select room, date and time</text>
+  <text x="155" y="136">Enter ticket quantity</text>
+  <text x="155" y="162">Use cash or a saved method</text>
+  <text class="fn" x="459" y="78">book_tickets()</text>
+  <text x="459" y="110">Check quantity &gt; 0</text>
+  <text x="459" y="136">Start a transaction</text>
+  <text x="459" y="162">Lock room, then screening</text>
+  <text class="label" x="776" y="96">Enough seats</text>
+  <text class="label" x="776" y="121">and valid payment</text>
+  <text class="label" x="776" y="146">method?</text>
+  <text class="label" x="963" y="105">No</text>
+  <text class="fn" x="1143" y="78">db.rollback()</text>
+  <text x="1143" y="110">Undo changes</text>
+  <text x="1143" y="136">Release locks</text>
+  <text x="1143" y="162">Report the error</text>
+  <text class="label" x="804" y="248">Yes</text>
+  <text class="fn" x="776" y="305">ticket_price()</text>
+  <text x="776" y="338">Use screening and release dates,</text>
+  <text x="776" y="364">3D and premium sound</text>
+  <text class="label" x="776" y="394">Return price per ticket</text>
+  <text class="fn" x="1077" y="305">INSERT</text>
+  <text x="1077" y="338">Total = price × quantity</text>
+  <text x="1077" y="364">Write to Ticket_Purchase</text>
+  <text class="label" x="1077" y="394">Read purchase_id</text>
+  <text class="fn" x="1341" y="305">db.commit()</text>
+  <text x="1341" y="338">Save the purchase</text>
+  <text x="1341" y="364">Release locks</text>
+  <text class="label" x="1341" y="394">Return ID and total</text>
+</svg>

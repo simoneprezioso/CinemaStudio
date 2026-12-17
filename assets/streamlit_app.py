@@ -31,7 +31,7 @@ from client import (
 )
 from database import authenticate, connector
 from concurrency_demo import join_trial
-from presentation import LIVE_APP, current_section, render_section
+from presentation import LIVE_APP, current_section, render_section, trial_accounts
 
 
 logger = logging.getLogger(__name__)
@@ -564,11 +564,14 @@ def main():
         if page == "signin" and account is None:
             with st.container(key="auth-page"):
                 st.markdown("# Sign in")
-                st.caption("Use your client or administrator account.")
                 resume = None
                 if "trial" in st.session_state:
+                    st.caption("Use a different client in each tab for the last seat in Room 99.")
+                    trial_accounts()
                     screening = (99, date(2026, 11, 25), timedelta(hours=21))
                     resume = (7, (screening,), screening)
+                else:
+                    st.caption("Use your client or administrator account.")
                 sign_in(db, resume=resume)
         elif account and account[2] == "admin" and page == "admin":
             admin_page(db)
