@@ -9,17 +9,20 @@ from pathlib import Path
 from threading import Thread
 from uuid import uuid4
 
+ASSETS = Path(__file__).resolve().parent
+CORE = ASSETS.parent / "core"
+core_source = str(CORE / "src")
+if core_source not in sys.path:
+    sys.path.insert(0, core_source)
+
 from database import connector
-
-
-ROOT = Path(__file__).resolve().parent.parent
 
 
 def open_panel(schema, panel):
     return subprocess.Popen(
         ["conhost.exe", "powershell.exe", "-NoProfile", "-File",
-         str(ROOT / "Run-Competition.ps1"), "-Panel", str(panel)],
-        cwd=ROOT, env={**os.environ, "MYSQL_DATABASE": schema, "CINEMA_PYTHON": sys.executable},
+         str(ASSETS / "Run-Competition.ps1"), "-Panel", str(panel)],
+        cwd=ASSETS.parent, env={**os.environ, "MYSQL_DATABASE": schema, "CINEMA_PYTHON": sys.executable},
         creationflags=subprocess.CREATE_NEW_CONSOLE,
     )
 
@@ -36,7 +39,7 @@ def trial_schema():
         try:
             db.database = schema
             for filename in ("schema.sql", "data.sql"):
-                cursor.execute((ROOT / filename).read_text(encoding="utf-8"))
+                cursor.execute((CORE / filename).read_text(encoding="utf-8"))
                 while cursor.nextset():
                     pass
             yield schema

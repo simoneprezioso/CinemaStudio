@@ -43,7 +43,7 @@ def ensure_database(db):
         cursor.execute("USE cinema_db")
         try:
             for name in ("schema.sql", "data.sql"):
-                cursor.execute((ROOT / name).read_text(encoding="utf-8-sig"))
+                cursor.execute((ROOT / "core" / name).read_text(encoding="utf-8-sig"))
                 while cursor.nextset():
                     pass
             db.commit()

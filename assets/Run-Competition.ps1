@@ -1,12 +1,13 @@
 param([ValidateRange(0, 2)][int]$Panel = 0)
 
 $ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
 if ($Panel -eq 0) {
-    $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
+    $python = Join-Path $projectRoot '.venv\Scripts\python.exe'
     if (-not (Test-Path -LiteralPath $python)) {
         $python = (Get-Command python).Source
     }
-    & $python (Join-Path $PSScriptRoot 'src\live_trial.py')
+    & $python (Join-Path $PSScriptRoot 'live_trial.py')
     exit $LASTEXITCODE
 }
 
@@ -27,7 +28,7 @@ $left = $area.Left + ($Panel - 1) * $width
 [void][CinemaConsole]::MoveWindow([CinemaConsole]::GetConsoleWindow(), $left, $area.Top, $width, $area.Height, $true)
 Write-Host "CINEMA STUDIO   /   SESSION $Panel" -ForegroundColor Green
 Write-Host 'Room 99   |   2026-11-25   |   21:00   |   1 ticket' -ForegroundColor Cyan
-& $env:CINEMA_PYTHON -u (Join-Path $PSScriptRoot 'src\main.py')
+& $env:CINEMA_PYTHON -u (Join-Path $projectRoot 'core\src\main.py')
 if ($LASTEXITCODE -ne 0) {
     Read-Host 'Press Enter to close'
 }

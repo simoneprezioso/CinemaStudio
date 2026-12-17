@@ -9,13 +9,13 @@ import pandas as pd
 import streamlit as st
 
 from admin import Admin, admin_menu
-from client import Client, client_menu
+from client import Client, book_tickets, client_menu, ticket_price
 from concurrency_demo import sequence_diagram
 from entity_diagram import entity_diagram
 
 
-ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "src" / "static"
+CORE = Path(__file__).resolve().parents[1] / "core"
+ASSETS = Path(__file__).resolve().parent / "static"
 PAGES = (
     "ER Model",
     "Database Creation & Sample Data",
@@ -81,7 +81,7 @@ def sample_table(result):
 
 
 def query_source():
-    source = (ROOT / "queries.sql").read_text(encoding="utf-8")
+    source = (CORE / "queries.sql").read_text(encoding="utf-8")
     return re.split(r"(?m)^-- QUERY \d+: ", source)[1:]
 
 
@@ -196,7 +196,7 @@ def sql_queries():
 
 def role_code(role, menu):
     source = inspect.getsource(role).rstrip() + "\n\n\n" + inspect.getsource(menu)
-    st.code(source, language="python", height=440)
+    st.code(source, language="python", height=660)
     st.divider()
     functions = {name: method for name, method in vars(role).items() if inspect.isfunction(method)}
     functions[menu.__name__] = menu
@@ -208,13 +208,13 @@ def client_and_admin():
     main, database, client, admin = st.tabs(["Main", "Database", "Client", "Admin"])
     with main:
         st.markdown("**main.py** signs the user in, opens the menu for their role and closes the connection on exit.")
-        st.code((ROOT / "src" / "main.py").read_text(encoding="utf-8"), language="python")
+        st.code((CORE / "src" / "main.py").read_text(encoding="utf-8"), language="python")
     with database:
         st.markdown("**database.py** connects to MySQL, checks the login credentials and retrieves the user’s role.")
-        source = (ROOT / "src" / "database.py").read_text(encoding="utf-8")
+        source = (CORE / "src" / "database.py").read_text(encoding="utf-8")
         # Keep the local password fallback out of the presentation.
         source = re.sub(r'(?m)^([ \t]*)password=.*$', r'\1password=os.getenv("MYSQL_PASSWORD"),', source)
-        st.code(source, language="python", height=520)
+        st.code(source, language="python")
     with client:
         st.markdown("**Client** lets users search screenings, buy tickets, review purchases and manage payment methods.")
         role_code(Client, client_menu)
@@ -224,21 +224,15 @@ def client_and_admin():
 
 
 def booking_transaction():
-    st.code(
-        "START TRANSACTION;\n"
-        "SELECT max_capacity FROM Theaters WHERE room_id = ? FOR UPDATE;\n"
-        "SELECT 1 FROM Schedule\n"
-        "WHERE room_id = ? AND screening_date = ? AND screening_time = ?\n"
-        "FOR UPDATE;",
-        language="sql",
-    )
-    st.markdown("""
-    1. Lock the theater row, then the selected screening.
-    2. Read committed sales and check capacity. Validate the saved payment method when one is selected.
-    3. Calculate the price and insert the purchase. The sales view recalculates the total from committed purchases.
-    4. **Commit** the purchase on success or **roll back** if any step fails.
-    """)
-    st.caption("The lock makes a second buyer wait until the first transaction finishes before checking capacity.")
+    st.image((ASSETS / "booking.svg").read_text(encoding="utf-8"), width="stretch")
+    st.divider()
+    functions = {
+        "Client.buy_tickets()": Client.buy_tickets,
+        "book_tickets()": book_tickets,
+        "ticket_price()": ticket_price,
+    }
+    selected = st.selectbox("Function", list(functions), key="booking-function")
+    st.code(dedent(inspect.getsource(functions[selected])), language="python", wrap_lines=True)
 
 
 def concurrency_test():

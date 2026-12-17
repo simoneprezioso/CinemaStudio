@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="494" viewBox="0 0 1200 494">
+  <title>Two transactions compete for the last seat</title>
+  <desc>Carla locks the room first. Yara waits for Carla to commit, then reads the updated sales count and rolls back.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8Z" fill="#192219"/>
+    </marker>
+    <style>
+      text { font: 17px Arial, sans-serif; fill: #192219; text-anchor: middle; }
+      .heading { font-size: 22px; font-weight: bold; }
+      .lane { font-weight: bold; text-anchor: start; }
+      .fn { font: bold 18px Consolas, monospace; }
+      .box { stroke: #192219; stroke-width: 1.6; fill: #fff1c9; }
+      .lock { fill: #ead4e2; }
+      .success { fill: #d7ead5; }
+      .stop { fill: #f9ded6; }
+      .links { fill: none; stroke: #192219; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1200" height="494" rx="12" fill="white"/>
+  <text class="heading" x="600" y="35">Dune: Part Two · Room 99 · 25 Nov 2026 at 21:00 · 9 of 10 seats sold</text>
+  <text x="600" y="64">Client.buy_tickets() collects the room, date, time, quantity and payment method before calling book_tickets().</text>
+  <path d="M26 84 H1174" stroke="#cdd4cd"/>
+  <text class="lane" x="26" y="114">Session A · Carla acquires the lock first</text>
+  <text class="lane" x="26" y="323">Session B · Yara requests the same seat</text>
+  <g class="links">
+    <path d="M283 194 H320"/><path d="M580 194 H617"/><path d="M877 194 H914"/>
+    <path d="M283 404 H320"/><path d="M580 404 H617"/><path d="M877 404 H914"/>
+    <path d="M1045 258 V299 H748 V337"/>
+  </g>
+  <text x="897" y="288">COMMIT releases both locks</text>
+  <g transform="translate(26 130)">
+    <rect class="box" width="257" height="128"/>
+    <text class="fn" x="128" y="30">book_tickets()</text>
+    <text x="128" y="60">Carla · 1 ticket · cash</text>
+    <text x="128" y="85">Start transaction A</text>
+    <text x="128" y="109">READ COMMITTED</text>
+  </g>
+  <g transform="translate(323 130)">
+    <rect class="box lock" width="257" height="128"/>
+    <text class="fn" x="128" y="30">SELECT … FOR UPDATE</text>
+    <text x="128" y="60">Lock Theaters, then Schedule</text>
+    <text x="128" y="85">Read Screening_Sales</text>
+    <text x="128" y="109">10 − 9 = 1 seat available</text>
+  </g>
+  <g transform="translate(620 130)">
+    <rect class="box" width="257" height="128"/>
+    <text class="fn" x="128" y="30">ticket_price()</text>
+    <text x="128" y="60">Screening and release dates</text>
+    <text x="128" y="85">3D · standard sound</text>
+    <text x="128" y="109">Returns €16.00 per ticket</text>
+  </g>
+  <g transform="translate(917 130)">
+    <rect class="box success" width="257" height="128"/>
+    <text class="fn" x="128" y="30">INSERT → db.commit()</text>
+    <text x="128" y="60">Write to Ticket_Purchase</text>
+    <text x="128" y="85">10 of 10 seats sold</text>
+    <text x="128" y="109">Return purchase_id, €16.00</text>
+  </g>
+  <g transform="translate(26 340)">
+    <rect class="box" width="257" height="128"/>
+    <text class="fn" x="128" y="30">book_tickets()</text>
+    <text x="128" y="60">Yara · 1 ticket · cash</text>
+    <text x="128" y="85">Start transaction B</text>
+    <text x="128" y="109">READ COMMITTED</text>
+  </g>
+  <g transform="translate(323 340)">
+    <rect class="box lock" width="257" height="128"/>
+    <text class="fn" x="128" y="30">SELECT … FOR UPDATE</text>
+    <text x="128" y="60">Request the Room 99 lock</text>
+    <text x="128" y="85">Carla holds the row lock</text>
+    <text x="128" y="109">Transaction B waits</text>
+  </g>
+  <g transform="translate(620 340)">
+    <rect class="box lock" width="257" height="128"/>
+    <text class="fn" x="128" y="30">Screening_Sales</text>
+    <text x="128" y="60">Acquire both locks in order</text>
+    <text x="128" y="85">Read the committed sales</text>
+    <text x="128" y="109">10 − 10 = 0 seats available</text>
+  </g>
+  <g transform="translate(917 340)">
+    <rect class="box stop" width="257" height="128"/>
+    <text class="fn" x="128" y="30">db.rollback()</text>
+    <text x="128" y="60">1 requested · 0 available</text>
+    <text x="128" y="85">Release both locks</text>
+    <text x="128" y="109">Raise BookingError</text>
+  </g>
+</svg>

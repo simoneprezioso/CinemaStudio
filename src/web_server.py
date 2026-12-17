@@ -18,6 +18,10 @@ from urllib.parse import urlsplit
 import mysql.connector
 from mysql.connector import IntegrityError, errorcode
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core" / "src"))
+
 from admin import revenue_by_movie_query, schedule_screening
 from client import (
     BookingError, add_pay_met_query, book_tickets, del_pay_met_query,

@@ -4,6 +4,7 @@ from datetime import date, time, timedelta
 from decimal import Decimal
 from html import escape
 import logging
+import sys
 from pathlib import Path
 from typing import NamedTuple
 from uuid import UUID
@@ -11,6 +12,11 @@ from uuid import UUID
 import pandas as pd
 import streamlit as st
 from mysql.connector import Error
+
+assets_dir = Path(__file__).resolve().parent
+for source_dir in (assets_dir.parent / "core" / "src", assets_dir):
+    if str(source_dir) not in sys.path:
+        sys.path.insert(0, str(source_dir))
 
 from admin import revenue_by_movie_query, schedule_screening
 from client import (
