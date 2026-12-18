@@ -545,8 +545,12 @@ def main():
         try:
             token = UUID(st.query_params["trial"])
             _, schema = join_trial(token)
-        except (ValueError, Error, RuntimeError):
-            st.error("Could not start the test. Reopen the link from the Concurrency Test page.")
+        except ValueError:
+            st.error("Invalid test link. Open a new link from the Concurrency Test page.")
+            st.stop()
+        except (RuntimeError, Error):
+            logger.exception("Could not initialize the concurrency test database")
+            st.error("Could not start the test database. Check MySQL and config/mysql.toml.")
             st.stop()
         st.session_state["trial"] = schema
         st.session_state["page"] = "signin"

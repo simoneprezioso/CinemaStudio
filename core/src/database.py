@@ -1,15 +1,21 @@
 import os
+import tomllib
+from pathlib import Path
 from hmac import compare_digest
 import mysql.connector
 from mysql.connector import errorcode
 
+CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "mysql.toml"
+
+
 def connector():
+    credentials = tomllib.loads(CONFIG_PATH.read_text(encoding="utf-8-sig")) if CONFIG_PATH.is_file() else os.environ
     try:
         return mysql.connector.connect(
             host=os.getenv("MYSQL_HOST", "localhost"),
             port=int(os.getenv("MYSQL_PORT", "3306")),
-            user=os.getenv("MYSQL_USER", "root"),
-            password=os.getenv("MYSQL_PASSWORD"),
+            user=credentials.get("MYSQL_USER", "root"),
+            password=credentials.get("MYSQL_PASSWORD", ""),
             database=os.getenv("MYSQL_DATABASE", "cinema_db"),
             connection_timeout=5,
         )
@@ -17,7 +23,7 @@ def connector():
         print("MYSQL_PORT must be a number.")
     except mysql.connector.Error as err:
         if err.errno == errorcode.ER_ACCESS_DENIED_ERROR:
-            print("MySQL access denied. Set MYSQL_USER and MYSQL_PASSWORD for your installation.")
+            print("MySQL access denied. Check config/mysql.toml.")
         elif err.errno == errorcode.ER_BAD_DB_ERROR:
             print("Database not found. Run schema.sql and data.sql first.")
         else:

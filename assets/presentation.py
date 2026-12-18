@@ -204,14 +204,27 @@ def sql_queries():
     st.markdown("\n".join(f"- {note}" for note in QUERY_NOTES[selected]))
 
 
-def role_code(role, menu):
-    source = inspect.getsource(role).rstrip() + "\n\n\n" + inspect.getsource(menu)
-    st.code(source, language="python", height=660)
-    st.divider()
+def role_code(role, menu, query_names):
+    module = inspect.getmodule(role)
     functions = {name: method for name, method in vars(role).items() if inspect.isfunction(method)}
     functions[menu.__name__] = menu
-    selected = st.selectbox("Function", list(functions), key=f"function-{role.__name__}")
-    st.code(dedent(inspect.getsource(functions[selected])), language="python")
+    source = [inspect.getsource(role).rstrip(), inspect.getsource(menu).rstrip()]
+    queries = {}
+    for name in query_names:
+        query = getattr(module, name)
+        if inspect.isfunction(query):
+            functions[name] = query
+            snippet = inspect.getsource(query)
+        else:
+            snippet = f'{name} = """{query}"""'
+            queries[name] = snippet
+        source.append(snippet.rstrip())
+    st.code("\n\n\n".join(source), language="python", height=660)
+    st.divider()
+    function = st.selectbox("Function", list(functions), key=f"function-{role.__name__}")
+    st.code(dedent(inspect.getsource(functions[function])), language="python", wrap_lines=True)
+    selected_query = st.selectbox("Query", list(queries), key=f"query-{role.__name__}")
+    st.code(queries[selected_query], language="python", wrap_lines=True)
 
 
 def client_and_admin():
@@ -222,15 +235,16 @@ def client_and_admin():
     with database:
         st.markdown("**database.py** connects to MySQL, checks the login credentials and retrieves the user’s role.")
         source = (CORE / "src" / "database.py").read_text(encoding="utf-8")
-        # Keep the local password fallback out of the presentation.
-        source = re.sub(r'(?m)^([ \t]*)password=.*$', r'\1password=os.getenv("MYSQL_PASSWORD"),', source)
         st.code(source, language="python")
     with client:
         st.markdown("**Client** lets users search screenings, buy tickets, review purchases and manage payment methods.")
-        role_code(Client, client_menu)
+        role_code(Client, client_menu, (
+            "src_mov_screens_query", "prev_purch_query", "view_pay_met_query",
+            "del_pay_met_query", "add_pay_met_query",
+        ))
     with admin:
         st.markdown("**Admin** lets administrators schedule screenings, check capacity and review revenue by movie.")
-        role_code(Admin, admin_menu)
+        role_code(Admin, admin_menu, ("screen_sched_query", "remain_cap_query"))
 
 
 def booking_transaction():

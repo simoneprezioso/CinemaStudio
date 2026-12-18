@@ -4,7 +4,7 @@ A MySQL database and Python command-line application for a cinema. Clients can s
 
 ## Setup
 
-Use MySQL 8.0.16 or later and Python 3. From the project folder, install MySQL Connector/Python.
+Use MySQL 8.0.16 or later and Python 3.11 or later. From the project folder, install MySQL Connector/Python.
 
 ```powershell
 python -m venv .venv
@@ -27,11 +27,9 @@ SOURCE core/data.sql;
 SOURCE core/queries.sql;
 ```
 
-In PowerShell, set the MySQL credentials and run the app.
+For first-time setup, copy `config/mysql.example.toml` to `config/mysql.toml` and enter your MySQL credentials there. Streamlit and the CLI both read this local file. If it is absent, they use `MYSQL_USER` and `MYSQL_PASSWORD`.
 
 ```powershell
-$env:MYSQL_USER = 'root'
-$env:MYSQL_PASSWORD = Read-Host 'MySQL password'
 .\.venv\Scripts\python.exe core/src/main.py
 ```
 
